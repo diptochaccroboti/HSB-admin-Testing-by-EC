@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Patient Info Dashboard | HSB</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes scan {
+      0% { top: 0; }
+      100% { top: 100%; }
+    }
+    .scanner-bar {
+      animation: scan 2s linear infinite alternate;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+  <!-- Scanner Modal -->
+  <div id="scannerModal" class="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-[90%] max-w-md text-center relative">
+      <h3 class="text-lg font-bold text-blue-700 mb-4">Scan Patient QR Code</h3>
+      <div class="relative h-48 w-full bg-gray-200 rounded overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-red-500 scanner-bar"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <p class="text-gray-600 font-medium">Scanning for QR or enter Patient ID manually</p>
+        </div>
+      </div>
+      <button id="skipScanBtn" class="mt-4 bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-md">
+        Skip Scanning
+      </button>
+    </div>
+  </div>
+
+  <div class="flex h-screen">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-blue-900 text-white flex flex-col p-6 space-y-4">
+      <h2 class="text-2xl font-bold text-center mb-6">HSB Dashboard</h2>
+      <div class="space-y-2">
+        <input type="text" id="searchInput" placeholder="Enter Patient ID"
+          class="w-full px-4 py-2 rounded-md border border-blue-300 text-black" />
+        <button id="searchBtn"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-md flex items-center justify-center gap-2">
+          <i data-lucide="search"></i> Search
+        </button>
+      </div>
+      <nav class="mt-auto space-y-3">
+        <a href="#" class="flex items-center gap-2 hover:bg-blue-700 px-3 py-2 rounded-md"><i data-lucide="plus"></i> Create User Info</a>
+        <a href="#" class="flex items-center gap-2 hover:bg-blue-700 px-3 py-2 rounded-md"><i data-lucide="users"></i> Manage Users</a>
+        <a href="#" class="flex items-center gap-2 hover:bg-blue-700 px-3 py-2 rounded-md"><i data-lucide="bar-chart-2"></i> Reports</a>
+        <a href="#" class="flex items-center gap-2 hover:bg-blue-700 px-3 py-2 rounded-md"><i data-lucide="log-out"></i> Logout</a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8 overflow-y-auto">
+      <h2 class="text-3xl font-bold mb-6 text-blue-900 text-center">Search and View Patient Info</h2>
+      <div id="loader" class="w-12 h-12 border-4 border-gray-300 border-t-blue-600 rounded-full animate-spin mx-auto hidden"></div>
+      <div id="resultContainer"></div>
+      <div id="injectionTransactionsContainer" class="mt-6"></div>
+      <div id="subscriptionTransactionsContainer" class="mt-6"></div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="patientModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-xl w-full max-w-xl shadow-lg relative">
+      <button onclick="document.getElementById('patientModal').classList.add('hidden')"
+        class="absolute top-4 right-4 bg-red-500 text-white p-2 rounded hover:bg-red-600">
+        <i data-lucide="x"></i>
+      </button>
+      <h3 class="text-xl font-semibold text-blue-700 mb-4 text-center">Patient Full Details</h3>
+      <div id="modalContent" class="text-gray-700 text-sm space-y-2 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Firebase Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7QLBLarDiqdpYy5jw8_1e-gTR-aR1Wqc",
+      authDomain: "hemophilia-society-of-bd.firebaseapp.com",
+      projectId: "hemophilia-society-of-bd",
+      storageBucket: "hemophilia-society-of-bd.appspot.com",
+      messagingSenderId: "674332798483",
+      appId: "1:674332798483:web:cedb62cb05e03b5cadd9e6",
+      measurementId: "G-J5D8R7P18D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const searchBtn = document.getElementById("searchBtn");
+    const searchInput = document.getElementById("searchInput");
+    const loader = document.getElementById("loader");
+    const resultContainer = document.getElementById("resultContainer");
+    const injectionTransactionsContainer = document.getElementById("injectionTransactionsContainer");
+    const subscriptionTransactionsContainer = document.getElementById("subscriptionTransactionsContainer");
+    const scannerModal = document.getElementById("scannerModal");
+    const skipScanBtn = document.getElementById("skipScanBtn");
+
+    const fetchPatientInfo = async () => {
+      const patientId = searchInput.value.trim();
+      if (!patientId) {
+        alert("Please enter a Patient ID.");
+        return;
+      }
+
+      resultContainer.innerHTML = '';
+      injectionTransactionsContainer.innerHTML = '';
+      subscriptionTransactionsContainer.innerHTML = '';
+      loader.classList.remove("hidden");
+
+      try {
+        const patientSnapshot = await get(ref(db, 'patients/' + patientId));
+        loader.classList.add("hidden");
+
+        if (patientSnapshot.exists()) {
+          const patientData = patientSnapshot.val();
+          resultContainer.innerHTML = `
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+              <div class="flex flex-col md:flex-row justify-between gap-6">
+                <div class="space-y-2">
+                  <h3 class="text-2xl font-bold text-blue-600 mb-4">Patient Summary</h3>
+                  <div><strong>Patient ID:</strong> ${patientData.patientId || 'N/A'}</div>
+                  <div><strong>Name:</strong> ${patientData.name || 'N/A'}</div>
+                  <div><strong>DOB:</strong> ${patientData.dob || 'N/A'}</div>
+                  <div><strong>Phone:</strong> ${patientData.phone || 'N/A'}</div>
+                  <button onclick='showDetails(${JSON.stringify(patientData)})'
+                    class="mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center gap-2">
+                    <i data-lucide="eye"></i> Show Full Details
+                  </button>
+                  <button onclick="window.location.href='/update/${patientData.patientId}'"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center gap-2">
+                    <i data-lucide="edit"></i> Update Info
+                  </button>
+                </div>
+                <div class="text-center">
+                  <img src="${patientData.imageUrl || 'default.jpg'}" class="rounded-lg w-48 mx-auto mb-2" />
+                </div>
+              </div>
+            </div>
+          `;
+
+          // Injections
+          const injectionsSnapshot = await get(ref(db, 'injections/' + patientId));
+          if (injectionsSnapshot.exists()) {
+            const injectionsData = injectionsSnapshot.val();
+            injectionTransactionsContainer.innerHTML = `
+              <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-xl font-bold text-blue-600 mb-4">Injection Transactions</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full table-auto text-left border-collapse">
+                    <thead class="bg-gray-100">
+                      <tr><th class="px-4 py-2">Date</th><th class="px-4 py-2">Injection Type</th><th class="px-4 py-2">Dosage</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                      ${Object.values(injectionsData).map(inj => `
+                        <tr>
+                          <td class="px-4 py-2">${inj.date || 'N/A'}</td>
+                          <td class="px-4 py-2">${inj.injectionType || 'N/A'}</td>
+                          <td class="px-4 py-2">${inj.dosage || 'N/A'}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          }
+
+          // Subscriptions
+          const subsSnapshot = await get(ref(db, `subscriptions/${patientId}/yearly`));
+          if (subsSnapshot.exists()) {
+            const subsData = subsSnapshot.val();
+            subscriptionTransactionsContainer.innerHTML = `
+              <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-xl font-bold text-blue-600 mb-4">Yearly Subscription History</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full table-auto text-left border-collapse">
+                    <thead class="bg-gray-100">
+                      <tr>
+                        <th class="px-4 py-2">Transaction No</th>
+                        <th class="px-4 py-2">Year</th>
+                        <th class="px-4 py-2">Amount</th>
+                        <th class="px-4 py-2">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                      ${Object.values(subsData).map(sub => `
+                        <tr>
+                          <td class="px-4 py-2">${sub.transactionNumber || 'N/A'}</td>
+                          <td class="px-4 py-2">${sub.year || 'N/A'}</td>
+                          <td class="px-4 py-2">${sub.amount || 'N/A'}</td>
+                          <td class="px-4 py-2">${sub.date || 'N/A'}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          } else {
+            subscriptionTransactionsContainer.innerHTML = `<div class="text-red-500 text-center font-semibold">No subscription transactions found.</div>`;
+          }
+
+        } else {
+          resultContainer.innerHTML = `<div class="text-red-600 text-center font-semibold mt-4">Patient not found.</div>`;
+        }
+
+      } catch (error) {
+        console.error(error);
+        loader.classList.add("hidden");
+        resultContainer.innerHTML = `<div class="text-red-600 text-center font-semibold mt-4">Error fetching data. Try again later.</div>`;
+      }
+    };
+
+    window.showDetails = function(data) {
+      const modal = document.getElementById("patientModal");
+      const content = document.getElementById("modalContent");
+      const orderedKeys = [
+        'name', 'patientId', 'fatherName', 'motherName', 'address', 'phone', 'dob', 'imageUrl'
+      ];
+      const orderedData = {};
+      orderedKeys.forEach(key => {
+        if (data[key]) {
+          orderedData[key] = data[key];
+        }
+      });
+      Object.keys(data).sort().forEach(key => {
+        if (!orderedKeys.includes(key)) {
+          orderedData[key] = data[key];
+        }
+      });
+      content.innerHTML = `
+        <div class="flex flex-col items-center">
+          ${Object.entries(orderedData).map(([key, value]) => `
+            <div class="flex w-full max-w-md">
+              <div class="w-1/3 font-bold text-right pr-4">${key.charAt(0).toUpperCase() + key.slice(1)}:</div>
+              <div class="w-2/3 text-left">${value}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    };
+
+    searchBtn.addEventListener("click", fetchPatientInfo);
+    skipScanBtn.addEventListener("click", () => {
+      scannerModal.classList.add("hidden");
+      searchInput.focus();
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        scannerModal.classList.add("hidden");
+        fetchPatientInfo();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      searchInput.focus();
+    });
+  </script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>

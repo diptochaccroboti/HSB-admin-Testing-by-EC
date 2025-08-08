@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin - Add Injection</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    .loader {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: inline-block;
+      position: relative;
+      border: 3px solid;
+      border-color: #FFF #FFF transparent transparent;
+      box-sizing: border-box;
+      animation: rotation 1s linear infinite;
+    }
+    .loader::after,
+    .loader::before {
+      content: '';  
+      box-sizing: border-box;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      margin: auto;
+      border: 3px solid;
+      border-color: transparent transparent #FF3D00 #FF3D00;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      box-sizing: border-box;
+      animation: rotationBack 0.5s linear infinite;
+      transform-origin: center center;
+    }
+    .loader::before {
+      width: 32px;
+      height: 32px;
+      border-color: #FFF #FFF transparent transparent;
+      animation: rotation 1.5s linear infinite;
+    }
+
+    @keyframes rotation {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes rotationBack {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(-360deg); }
+    }
+
+    #loaderContainer {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <div class="max-w-4xl mx-auto p-6 space-y-6">
+    <h2 class="text-3xl font-bold text-center text-blue-800">Factor Utilization (HSB Only)</h2>
+ 
+    <!-- Patient Search -->
+    <div class="flex flex-col sm:flex-row items-center gap-4">
+      <input type="text" id="searchPatientId" placeholder="Enter Patient ID" class="w-full p-3 border rounded"/>
+      <button id="searchPatientBtn" class="bg-blue-600 text-white px-4 py-2 rounded">Search Patient</button>
+    </div>
+
+    <!-- Patient Info -->
+    <div id="patientInfo" class="hidden bg-white p-4 rounded shadow space-y-4">
+      <h3 id="patientName" class="text-xl font-semibold"></h3>
+
+      <h4 class="text-lg font-medium text-blue-700">Injection History</h4>
+      <table id="individualTable" class="w-full table-auto border text-sm text-left">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="p-2 border">Transaction ID</th>
+            <th class="p-2 border">Injection Type</th>
+            <th class="p-2 border">Dosage (IU)</th>
+            <th class="p-2 border">Vial/Slot/Lot</th>
+            <th class="p-2 border">Date</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody" class="bg-white"></tbody>
+      </table>
+      <div class="flex gap-2">
+        <button id="addNewInjectionBtn" class="bg-green-600 text-white px-4 py-2 rounded">Add New Injection</button>
+        <button onclick="downloadIndividualPDF()" class="bg-red-600 text-white px-4 py-2 rounded">Download PDF</button>
+      </div>
+    </div>
+
+    <!-- Injection Form -->
+    <form id="injectionForm" class="hidden bg-white p-4 rounded shadow space-y-4">
+      <input type="text" id="injectionType" placeholder="Injection Type" class="w-full p-2 border rounded" required/>
+      <input type="number" id="dosage" placeholder="Dosage (IU)" class="w-full p-2 border rounded" required/>
+      <input type="text" id="vialInfo" placeholder="Vial/Slot/Lot" class="w-full p-2 border rounded" required/>
+      <input type="date" id="date" class="w-full p-2 border rounded" required/>
+      <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">Add Injection</button>
+    </form>
+
+    <!-- Date-wise Transaction Viewer -->
+    <div class="bg-white p-4 rounded shadow space-y-4">
+      <h4 class="text-lg font-medium text-blue-700">View Injections by Date</h4>
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <input type="date" id="searchDate" class="p-2 border rounded w-full sm:w-auto"/>
+        <button id="loadDateBtn" class="bg-purple-600 text-white px-4 py-2 rounded">Load Transactions</button>
+        <button onclick="downloadDatewisePDF()" class="bg-red-600 text-white px-4 py-2 rounded">Download PDF</button>
+      </div>
+      <table id="datewiseTable" class="w-full table-auto border text-sm text-left mt-4">
+        <thead class="bg-purple-100">
+          <tr>
+            <th class="p-2 border">Transaction ID</th>
+            <th class="p-2 border">Patient Name</th>
+            <th class="p-2 border">Patient ID</th>
+            <th class="p-2 border">Injection Type</th>
+            <th class="p-2 border">Vial Info</th>
+            <th class="p-2 border">Dosage (IU)</th>
+            <th class="p-2 border">Date</th>
+          </tr>
+        </thead>
+        <tbody id="dateTransactionsTable" class="bg-white"></tbody>
+      </table>
+    </div>
+    <!-- Date Range Transaction Viewer -->
+    <div class="bg-white p-4 rounded shadow space-y-4">
+      <h4 class="text-lg font-medium text-blue-700">View Injections by Date Range</h4>
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <input type="date" id="fromDate" class="p-2 border rounded w-full sm:w-auto"/>
+        <input type="date" id="toDate" class="p-2 border rounded w-full sm:w-auto"/>
+        <button id="loadDateRangeBtn" class="bg-purple-600 text-white px-4 py-2 rounded">Load Transactions</button>
+        <button onclick="downloadDateRangePDF()" class="bg-red-600 text-white px-4 py-2 rounded">Download PDF</button>
+      </div>
+      <table id="dateRangeTable" class="w-full table-auto border text-sm text-left mt-4">
+        <thead class="bg-purple-100">
+          <tr>
+            <th class="p-2 border">Transaction ID</th>
+            <th class="p-2 border">Patient Name</th>
+            <th class="p-2 border">Patient ID</th>
+            <th class="p-2 border">Injection Type</th>
+            <th class="p-2 border">Vial Info</th>
+            <th class="p-2 border">Dosage (IU)</th>
+            <th class="p-2 border">Date</th>
+          </tr>
+        </thead>
+        <tbody id="dateRangeTransactionsTable" class="bg-white"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div id="loaderContainer"><span class="loader"></span></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7QLBLarDiqdpYy5jw8_1e-girl-aR1Wqc",
+      authDomain: "hemophilia-society-of-bd.firebaseapp.com",
+      projectId: "hemophilia-society-of-bd",
+      storageBucket: "hemophilia-society-of-bd.appspot.com",
+      messagingSenderId: "674332798483",
+      appId: "1:674332798483:web:cedb62cb05e03b5cadd9e6",
+      measurementId: "G-J5D8R7P18D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const loader = document.getElementById("loaderContainer");
+
+    function showLoader() {
+      loader.style.display = "flex";
+    }
+    function hideLoader() {
+      loader.style.display = "none";
+    }
+
+    // Trigger search button on Enter key press in input
+    document.getElementById("searchPatientId").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("searchPatientBtn").click();
+      }
+    });
+
+    document.getElementById("searchPatientBtn").addEventListener("click", () => {
+      const patientId = document.getElementById("searchPatientId").value.trim();
+      if (!patientId) return alert("Enter patient ID");
+
+      showLoader();
+      const patientRef = ref(db, 'patients/' + patientId);
+      get(patientRef).then((snapshot) => {
+        if (snapshot.exists()) {
+          const patientData = snapshot.val();
+          document.getElementById("patientName").textContent = "Patient Name: " + patientData.name;
+          document.getElementById("patientInfo").classList.remove("hidden");
+          fetchInjectionHistory(patientId).finally(() => hideLoader());
+        } else {
+          alert("Patient not found.");
+          document.getElementById("patientInfo").classList.add("hidden");
+          hideLoader();
+        }
+      }).catch(() => {
+        alert("Error fetching patient data.");
+        hideLoader();
+      });
+    });
+
+    function fetchInjectionHistory(patientId) {
+      return new Promise((resolve, reject) => {
+        const injectionsRef = ref(db, 'injections/' + patientId);
+        get(injectionsRef).then((snapshot) => {
+          const tbody = document.getElementById("historyTableBody");
+          tbody.innerHTML = '';
+          if (snapshot.exists()) {
+            const data = snapshot.val();
+            for (const id in data) {
+              const row = tbody.insertRow();
+              const item = data[id];
+              row.insertCell(0).textContent = id;
+              row.insertCell(1).textContent = item.injectionType;
+              row.insertCell(2).textContent = item.dosage;
+              row.insertCell(3).textContent = item.vialInfo;
+              row.insertCell(4).textContent = item.date;
+            }
+          }
+          resolve();
+        }).catch(err => reject(err));
+      });
+    }
+
+    document.getElementById("addNewInjectionBtn").addEventListener("click", () => {
+      document.getElementById("injectionForm").classList.remove("hidden");
+    });
+
+    document.getElementById("injectionForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const patientId = document.getElementById("searchPatientId").value.trim();
+      const injectionType = document.getElementById("injectionType").value.trim();
+      const dosage = document.getElementById("dosage").value.trim();
+      const vialInfo = document.getElementById("vialInfo").value.trim();
+      const date = document.getElementById("date").value;
+      if (!injectionType || !dosage || !vialInfo || !date) return alert("Fill all fields");
+
+      const transactionId = Date.now();
+      set(ref(db, 'injections/' + patientId + '/' + transactionId), {
+        injectionType, dosage, vialInfo, date
+      }).then(() => {
+        alert("Injection added.");
+        document.getElementById("injectionForm").reset();
+        document.getElementById("injectionForm").classList.add("hidden");
+        fetchInjectionHistory(patientId);
+      });
+    });
+
+    document.getElementById("loadDateBtn").addEventListener("click", () => {
+      loadTransactionsByDate();
+    });
+
+    window.loadTransactionsByDate = function () {
+      const selectedDate = document.getElementById("searchDate").value;
+      if (!selectedDate) return alert("Select a date");
+
+      const tbody = document.getElementById("dateTransactionsTable");
+      tbody.innerHTML = '';
+      showLoader();
+
+      get(ref(db, 'patients/')).then(snapshot => {
+        const patients = snapshot.val();
+        if (!patients) {
+          hideLoader();
+          return;
+        }
+        let promises = [];
+        for (const pid of Object.keys(patients)) {
+          const name = patients[pid].name;
+          const p = get(ref(db, 'injections/' + pid)).then(injSnap => {
+            if (injSnap.exists()) {
+              const data = injSnap.val();
+              for (const tid in data) {
+                const inj = data[tid];
+                if (inj.date === selectedDate) {
+                  const row = tbody.insertRow();
+                  row.insertCell(0).textContent = tid;
+                  row.insertCell(1).textContent = name;
+                  row.insertCell(2).textContent = pid;
+                  row.insertCell(3).textContent = inj.injectionType;
+                  row.insertCell(4).textContent = inj.vialInfo;
+                  row.insertCell(5).textContent = inj.dosage;
+                  row.insertCell(6).textContent = inj.date;
+                }
+              }
+            }
+          });
+          promises.push(p);
+        }
+        Promise.all(promises).finally(() => {
+          hideLoader();
+        });
+      }).catch(() => {
+        alert("Error loading transactions.");
+        hideLoader();
+      });
+    };
+
+    // Date Range Transaction Loading
+    document.getElementById("loadDateRangeBtn").addEventListener("click", () => {
+      loadTransactionsByDateRange();
+    });
+
+    window.loadTransactionsByDateRange = function () {
+      const fromDate = document.getElementById("fromDate").value;
+      const toDate = document.getElementById("toDate").value;
+      if (!fromDate || !toDate) return alert("Select both from and to dates");
+      if (fromDate > toDate) return alert("From date must be before or equal to To date");
+
+      const tbody = document.getElementById("dateRangeTransactionsTable");
+      tbody.innerHTML = '';
+      showLoader();
+
+      get(ref(db, 'patients/')).then(snapshot => {
+        const patients = snapshot.val();
+        if (!patients) {
+          hideLoader();
+          return;
+        }
+        let promises = [];
+        for (const pid of Object.keys(patients)) {
+          const name = patients[pid].name;
+          const p = get(ref(db, 'injections/' + pid)).then(injSnap => {
+            if (injSnap.exists()) {
+              const data = injSnap.val();
+              for (const tid in data) {
+                const inj = data[tid];
+                if (inj.date >= fromDate && inj.date <= toDate) {
+                  const row = tbody.insertRow();
+                  row.insertCell(0).textContent = tid;
+                  row.insertCell(1).textContent = name;
+                  row.insertCell(2).textContent = pid;
+                  row.insertCell(3).textContent = inj.injectionType;
+                  row.insertCell(4).textContent = inj.vialInfo;
+                  row.insertCell(5).textContent = inj.dosage;
+                  row.insertCell(6).textContent = inj.date;
+                }
+              }
+            }
+          });
+          promises.push(p);
+        }
+        Promise.all(promises).finally(() => {
+          hideLoader();
+        });
+      }).catch(() => {
+        alert("Error loading transactions.");
+        hideLoader();
+      });
+    };
+
+    // PDF Export Functions
+    window.downloadIndividualPDF = function () {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      const patientNameText = document.getElementById("patientName").textContent || "Patient";
+      const patientId = document.getElementById("searchPatientId").value.trim() || "N/A";
+
+      doc.setFontSize(14);
+      doc.text("Individual Injection History", 14, 16);
+      doc.setFontSize(12);
+      doc.text(patientNameText, 14, 25);
+      doc.text(`Patient ID: ${patientId}`, 14, 33);
+
+      doc.autoTable({
+        html: '#individualTable',
+        startY: 40
+      });
+
+      doc.save("individual_injection_history.pdf");
+    };
+
+    window.downloadDatewisePDF = function () {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const selectedDate = document.getElementById("searchDate").value || "Selected Date";
+
+      doc.setFontSize(14);
+      doc.text("Date-wise Injection Transactions", 14, 16);
+      doc.setFontSize(12);
+      doc.text(`Date: ${selectedDate}`, 160, 16, { align: "right" });
+
+      doc.autoTable({
+        html: '#datewiseTable',
+        startY: 25
+      });
+
+      doc.save("datewise_transactions.pdf");
+    };
+
+    window.downloadDateRangePDF = function () {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const fromDate = document.getElementById("fromDate").value || "N/A";
+      const toDate = document.getElementById("toDate").value || "N/A";
+
+      doc.setFontSize(14);
+      doc.text("Date Range Injection Transactions", 14, 16);
+      doc.setFontSize(12);
+      doc.text(`From: ${fromDate} To: ${toDate}`, 160, 16, { align: "right" });
+
+      doc.autoTable({
+        html: '#dateRangeTable',
+        startY: 25
+      });
+
+      doc.save("date_range_transactions.pdf");
+    };
+  </script>
+</body>
+</html>

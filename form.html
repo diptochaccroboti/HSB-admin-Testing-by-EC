@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HSB Patient Membership Form</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans leading-normal tracking-normal">
+
+  <div class="container mx-auto p-6 bg-white rounded-lg shadow-lg mt-8">
+    <h2 class="text-2xl font-bold text-center text-red-600 mb-6">HSB Membership Registration</h2>
+    <form id="patientForm" class="space-y-6">
+
+      <!-- Patient ID, Name, and Age (3 Inputs in a Row) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="patientId" class="block text-sm font-medium text-gray-700">Patient ID</label>
+          <input type="text" id="patientId" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+          <input type="text" id="name" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="age" class="block text-sm font-medium text-gray-700">Age</label>
+          <input type="number" id="age" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Factor Type, Factor Level, Phone Number -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="factorType" class="block text-sm font-medium text-gray-700">Factor Type</label>
+          <select id="factorType" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500">
+            <option value="" disabled selected>Select Factor Type</option>
+            <option value="Factor 8">Factor 8</option>
+            <option value="Factor 9">Factor 9</option>
+            <option value="Factor Level VWD">VWD</option>
+            <option value="Others">Others</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="factorLevel" class="block text-sm font-medium text-gray-700">Factor Level</label>
+          <input type="text" id="factorLevel" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+          <input type="tel" id="phone" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Home Town, NID, and Image Upload -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="hometown" class="block text-sm font-medium text-gray-700">Home Town</label>
+          <input type="text" id="hometown" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="nid" class="block text-sm font-medium text-gray-700">NID/Birth No.</label>
+          <input type="text" id="nid" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="imageUpload" class="block text-sm font-medium text-gray-700">Upload Photo</label>
+          <input type="file" id="imageUpload" accept="image/*" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Additional Fields: Date of Membership, Membership Type, Date of Birth -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="membershipDate" class="block text-sm font-medium text-gray-700">Date of Membership</label>
+          <input type="date" id="membershipDate" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="membershipType" class="block text-sm font-medium text-gray-700">Membership Type</label>
+          <input type="text" id="membershipType" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="dob" class="block text-sm font-medium text-gray-700">Date of Birth</label>
+          <input type="date" id="dob" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Father and Mother Details -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="input-group">
+          <label for="fatherName" class="block text-sm font-medium text-gray-700">Father's Name</label>
+          <input type="text" id="fatherName" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="motherName" class="block text-sm font-medium text-gray-700">Mother's Name</label>
+          <input type="text" id="motherName" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Address Fields -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="input-group">
+          <label for="presentAddress" class="block text-sm font-medium text-gray-700">Present Address</label>
+          <input type="text" id="presentAddress" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="permanentAddress" class="block text-sm font-medium text-gray-700">Permanent Address</label>
+          <input type="text" id="permanentAddress" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Contact Details -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="input-group">
+          <label for="mobile" class="block text-sm font-medium text-gray-700">Mobile No.</label>
+          <input type="tel" id="mobile" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+          <input type="email" id="email" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Disease History, Blood Group, Occupation -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="diseaseHistory" class="block text-sm font-medium text-gray-700">Disease History</label>
+          <input type="text" id="diseaseHistory" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="bloodGroup" class="block text-sm font-medium text-gray-700">Blood Group</label>
+          <input type="text" id="bloodGroup" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="occupation" class="block text-sm font-medium text-gray-700">Occupation</label>
+          <input type="text" id="occupation" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Income, Disease Class, Marital Status -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="income" class="block text-sm font-medium text-gray-700">Annual Income</label>
+          <input type="text" id="income" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="diseaseClass" class="block text-sm font-medium text-gray-700">Disease Class</label>
+          <input type="text" id="diseaseClass" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="maritalStatus" class="block text-sm font-medium text-gray-700">Marital Status</label>
+          <input type="text" id="maritalStatus" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Spouse Name, No. of Children, Nationality -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="input-group">
+          <label for="spouse" class="block text-sm font-medium text-gray-700">Spouse Name</label>
+          <input type="text" id="spouse" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="children" class="block text-sm font-medium text-gray-700">No. of Children</label>
+          <input type="number" id="children" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="nationality" class="block text-sm font-medium text-gray-700">Nationality</label>
+          <input type="text" id="nationality" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Family History of Hemophilia, Present Affected Organs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="input-group">
+          <label for="familyHistory" class="block text-sm font-medium text-gray-700">Family History of Hemophilia</label>
+          <input type="text" id="familyHistory" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+        <div class="input-group">
+          <label for="organsAffected" class="block text-sm font-medium text-gray-700">Present Affected Organs</label>
+          <input type="text" id="organsAffected" class="mt-1 block w-full p-3 border border-gray-300 rounded-md focus:ring-red-500 focus:border-red-500" />
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" class="w-full bg-red-600 text-white py-3 rounded-md text-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50">Submit</button>
+
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+    import { getDatabase, ref, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7QLBLarDiqdpYy5jw8_1e-gTR-aR1Wqc",
+      authDomain: "hemophilia-society-of-bd.firebaseapp.com",
+      projectId: "hemophilia-society-of-bd",
+      storageBucket: "hemophilia-society-of-bd.firebasestorage.app",
+      messagingSenderId: "674332798483",
+      appId: "1:674332798483:web:cedb62cb05e03b5cadd9e6",
+      measurementId: "G-J5D8R7P18D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getDatabase(app);
+
+    document.getElementById("patientForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const form = e.target;
+      const patientId = document.getElementById("patientId").value;
+      const imageFile = document.getElementById("imageUpload").files[0];
+
+      const formData = new FormData();
+      formData.append("image", imageFile);
+      formData.append("key", "d8b0e29b783b19f31c07e086d83c7c35");
+
+      fetch("https://api.imgbb.com/1/upload", {
+        method: "POST",
+        body: formData
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          const imageUrl = data.data.url;
+          const formDataObj = {};
+          Array.from(form.elements).forEach(el => {
+            if (el.id && el.type !== "submit" && el.type !== "file") {
+              formDataObj[el.id] = el.value;
+            }
+          });
+          formDataObj["imageUrl"] = imageUrl;
+          formDataObj["timestamp"] = serverTimestamp();  // Adding timestamp field
+
+          set(ref(db, 'patients/' + patientId), formDataObj)
+            .then(() => {
+              alert("Patient Registered Successfully!");
+              form.reset();
+            })
+            .catch(err => console.error("Error saving data:", err));
+        } else {
+          alert("Image upload failed.");
+        }
+      })
+      .catch(err => console.error("Image upload error:", err));
+    });
+  </script>
+</body>
+</html>

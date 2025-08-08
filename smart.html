@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HSB Smart Card Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <style>
+    .loader {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: inline-block;
+      position: relative;
+      border: 3px solid;
+      border-color: #FFF #FFF transparent transparent;
+      box-sizing: border-box;
+      animation: rotation 1s linear infinite;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      margin-top: -24px;
+      margin-left: -24px;
+      z-index: 9999;
+      background: transparent;
+    }
+    .loader::after,
+    .loader::before {
+      content: '';  
+      box-sizing: border-box;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      margin: auto;
+      border: 3px solid;
+      border-color: transparent transparent #FF3D00 #FF3D00;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      box-sizing: border-box;
+      animation: rotationBack 0.5s linear infinite;
+      transform-origin: center center;
+    }
+    .loader::before {
+      width: 32px;
+      height: 32px;
+      border-color: #FFF #FFF transparent transparent;
+      animation: rotation 1.5s linear infinite;
+    }
+        
+    @keyframes rotation {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    } 
+    @keyframes rotationBack {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(-360deg);
+      }
+    }
+
+    #loaderOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      z-index: 9998;
+    }
+
+    #qrcode img {
+      width: 40px !important;
+      height: 40px !important;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen py-10 px-4 font-sans">
+
+  <!-- Card Generator Section -->
+  <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-lg p-8 space-y-8">
+    <h2 class="text-2xl font-bold text-center text-red-600">HSB Smart Card Generator</h2>
+
+    <!-- Patient Search Form -->
+    <form id="searchForm" class="flex flex-col sm:flex-row gap-4">
+      <input type="text" id="searchId" placeholder="Enter Patient ID" required
+        class="flex-1 px-4 py-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-red-500 transition" />
+      <button type="submit"
+        class="bg-red-600 text-white px-6 py-3 rounded-md hover:bg-red-700 transition font-semibold shadow">
+        Search
+      </button>
+    </form>
+
+    <!-- Smart Card Preview -->
+    <div id="cardContainer" class="flex justify-center items-center">
+      <div id="smartCard"
+        class="w-[350px] h-[220px] bg-gradient-to-r from-red-500 to-pink-500 rounded-xl shadow-xl relative text-white overflow-hidden">
+        
+        <!-- Card Header with Logo -->
+        <div class="absolute top-4 left-4 flex items-center gap-2">
+          <img src="https://i.ibb.co/LXNLB98t/OIP-1.png" alt="HSB Logo" class="w-10 h-10 object-contain" />
+          <div class="text-sm font-bold leading-tight">
+            Hemophilia Society of Bangladesh
+          </div>
+        </div>
+
+        <!-- Card Content -->
+        <div class="flex p-4 pt-16">
+          <!-- Patient Photo -->
+          <div class="flex justify-center items-center w-1/4">
+            <img id="patientPhoto" src="" alt="Patient Photo"
+              class="w-20 h-20 rounded-full border-4 border-white object-cover" crossorigin="anonymous" />
+          </div>
+
+          <!-- Patient Info -->
+          <div class="ml-4 w-3/4 flex flex-col justify-between text-sm">
+            <h2 id="patientName" class="font-semibold text-lg">Patient Name</h2>
+            <p id="patientId">ID: -</p>
+            <p>Phone: <span id="patientPhone">-</span></p>
+            <p>Hometown: <span id="patientHometown">-</span></p>
+            <p>Factor Type: <span id="patientFactor">-</span></p>
+          </div>
+        </div>
+
+        <!-- QR Code -->
+        <div id="qrcode" class="absolute bottom-6 right-4">
+          
+        </div>
+      </div>
+    </div>
+
+    <!-- Download Button -->
+    <button id="downloadBtn"
+      class="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 transition font-semibold shadow">
+      Download Smart Card as PDF
+    </button>
+  </div>
+
+  <!-- Loader Overlay -->
+  <div id="loaderOverlay">
+    <div class="loader"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+    import { getDatabase, ref, get, child } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7QLBLarDiqdpYy5jw8_1e-gTR-aR1Wqc",
+      authDomain: "hemophilia-society-of-bd.firebaseapp.com",
+      databaseURL: "https://hemophilia-society-of-bd-default-rtdb.firebaseio.com",
+      projectId: "hemophilia-society-of-bd",
+      storageBucket: "hemophilia-society-of-bd.appspot.com",
+      messagingSenderId: "674332798483",
+      appId: "1:674332798483:web:cedb62cb05e03b5cadd9e6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    document.getElementById("searchForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const id = document.getElementById("searchId").value.trim();
+      if (!id) return;
+
+      const loader = document.getElementById("loaderOverlay");
+      loader.style.display = "block"; // Show loader
+
+      try {
+        const snapshot = await get(child(ref(db), `patients/${id}`));
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+
+          document.getElementById("patientName").innerText = data.name || "";
+          document.getElementById("patientId").innerText = "ID: " + id;
+          document.getElementById("patientPhone").innerText = data.phone || "-";
+          document.getElementById("patientHometown").innerText = data.hometown || "-";
+          document.getElementById("patientFactor").innerText = data.factorType || "-";
+
+          const photo = document.getElementById("patientPhoto");
+          photo.src = data.imageUrl || "";
+          photo.crossOrigin = "anonymous";
+
+          const qrContainer = document.getElementById("qrcode");
+          qrContainer.innerHTML = "";
+          const qr = qrcode(0, 'H'); // High error correction
+          qr.addData(id);
+          qr.make();
+          qrContainer.innerHTML = qr.createImgTag(3, 1); // Module size 3, margin 1
+        } else {
+          alert("Patient not found.");
+        }
+      } catch (error) {
+        console.error("Fetch error:", error);
+        alert("Error fetching patient data.");
+      } finally {
+        loader.style.display = "none"; // Hide loader
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", async () => {
+      const loader = document.getElementById("loaderOverlay");
+      loader.style.display = "block";
+
+      const card = document.getElementById("smartCard");
+
+      const img = document.getElementById("patientPhoto");
+      if (!img.complete) {
+        await new Promise((resolve) => {
+          img.onload = resolve;
+          img.onerror = resolve;
+        });
+      }
+
+      html2canvas(card, {
+        useCORS: true,
+        scale: 4,
+        backgroundColor: null,
+      }).then(canvas => {
+        const imgData = canvas.toDataURL("image/png");
+        const { jsPDF } = window.jspdf;
+
+        const pdf = new jsPDF({
+          orientation: "portrait",
+          unit: "pt",
+          format: "a4",
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const cardWidth = 250;
+        const cardHeight = 150;
+        const x = (pdfWidth - cardWidth) / 2;
+        const y = 20;
+
+        pdf.addImage(imgData, "PNG", x, y, cardWidth, cardHeight);
+        pdf.save("SmartCard.pdf");
+
+        loader.style.display = "none";
+      }).catch(err => {
+        console.error(err);
+        alert("Failed to generate PDF.");
+        loader.style.display = "none";
+      });
+    });
+  </script>
+</body>
+</html>

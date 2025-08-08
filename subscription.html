@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Subscription Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    /* Glassmorphism effect for sidebar */
+    .glassmorphism {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Smooth drawer transition */
+    #sidebarDrawer {
+      transition: transform 0.3s ease-in-out;
+    }
+
+    /* Table row hover effect */
+    tbody tr {
+      transition: background-color 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background-color: rgba(59, 130, 246, 0.05);
+    }
+
+    /* Custom button focus ring */
+    button:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+    }
+
+    /* Input focus animation */
+    input:focus {
+      transition: all 0.2s ease;
+      transform: scale(1.02);
+    }
+
+    /* Ensure table headers are always visible */
+    thead tr th {
+      position: sticky;
+      top: 0;
+      background-color: #EEF2FF; /* Matches bg-indigo-50 */
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800 font-sans min-h-screen flex">
+
+  <!-- Mobile Hamburger Icon -->
+  <div class="lg:hidden p-4 fixed top-0 left-0 z-50">
+    <button id="hamburgerBtn" class="text-2xl text-indigo-800 hover:text-indigo-600 transition duration-200">
+      <i class="fas fa-bars"></i>
+    </button>
+  </div>
+
+  <!-- Sidebar (Desktop) -->
+  <aside class="w-72 bg-blue-900 text-white p-6 hidden lg:block glassmorphism rounded-l-2xl shadow-2xl">
+    <h2 class="text-3xl font-extrabold mb-10 tracking-tight text-white">Subscription</h2>
+    <button id="yearlyBtn" class="w-full mb-4 bg-indigo-600 hover:bg-indigo-700 py-3 px-6 rounded-lg shadow-lg transition duration-300 transform hover:scale-105 text-sm font-semibold">Yearly</button>
+    <button id="lifeBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 py-3 px-6 rounded-lg shadow-lg transition duration-300 transform hover:scale-105 text-sm font-semibold">Life Member</button>
+  </aside>
+
+  <!-- Mobile Sidebar Drawer -->
+  <div id="sidebarDrawerOverlay" class="lg:hidden fixed inset-0 bg-black bg-opacity-60 z-40 hidden transition-opacity duration-300"></div>
+  <aside id="sidebarDrawer" class="lg:hidden fixed left-0 top-0 w-72 bg-blue-900 text-white p-6 h-full transform -translate-x-full glassmorphism rounded-r-2xl shadow-2xl z-50">
+    <h2 class="text-3xl font-extrabold mb-10 tracking-tight text-white">Subscription</h2>
+    <button id="yearlyBtnDrawer" class="w-full mb-4 bg-indigo-600 hover:bg-indigo-700 py-3 px-6 rounded-lg shadow-lg transition duration-300 transform hover:scale-105 text-sm font-semibold">Yearly</button>
+    <button id="lifeBtnDrawer" class="w-full bg-indigo-600 hover:bg-indigo-700 py-3 px-6 rounded-lg shadow-lg transition duration-300 transform hover:scale-105 text-sm font-semibold">Life Member</button>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-8 overflow-y-auto bg-white rounded-2xl shadow-xl m-4 lg:ml-0 lg:mr-4">
+    <!-- Yearly Section -->
+    <section id="yearlySection" class="space-y-8">
+      <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row gap-4 items-center">
+          <input id="yearlyPatientId" type="text" placeholder="Enter Patient ID" class="border border-gray-200 rounded-lg p-4 w-full max-w-md bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-700 transition duration-200" />
+          <button id="fetchYearly" class="bg-indigo-600 text-white py-3 px-8 rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 transform hover:scale-105 font-semibold">Fetch</button>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row gap-4 items-center">
+          <input id="subAmount" type="number" placeholder="Amount" class="border border-gray-200 rounded-lg p-4 w-32 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200" />
+          <input id="subYear" type="number" placeholder="Year" class="border border-gray-200 rounded-lg p-4 w-32 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200" />
+          <button id="addYearlyFee" class="bg-green-600 text-white py-3 px-8 rounded-lg shadow-md hover:bg-green-700 transition duration-300 transform hover:scale-105 font-semibold">Add Fee</button>
+        </div>
+      </div>
+
+      <!-- Patient Info Card -->
+      <div id="patientInfoCard" class="bg-gradient-to-r from-white to-blue-50 rounded-xl shadow-lg p-6 w-full max-w-md hidden border-l-4 border-indigo-500">
+        <h3 class="text-xl font-bold mb-4 text-indigo-800">Patient Info</h3>
+        <p class="text-gray-700"><strong>ID:</strong> <span id="infoId" class="font-medium"></span></p>
+        <p class="text-gray-700"><strong>Name:</strong> <span id="infoName" class="font-medium"></span></p>
+        <p class="text-gray-700"><strong>Phone:</strong> <span id="infoPhone" class="font-medium"></span></p>
+      </div>
+
+      <!-- Transaction History Table -->
+      <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+        <h3 class="text-xl font-bold mb-4 text-indigo-800">Transaction History</h3>
+        <div class="overflow-x-auto">
+          <table id="yearlyTransactionTable" class="w-full table-auto border border-gray-200 text-sm">
+            <thead>
+              <tr class="bg-indigo-50 text-indigo-800">
+                <th class="px-6 py-4 border-b text-left font-semibold">Txn ID</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Date</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Year</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Amount</th>
+              </tr>
+            </thead>
+            <tbody class="text-gray-700">
+              <!-- JS fills here -->
+            </tbody>
+          </table>
+          <p id="yearlyTotalAmount" class="mt-4 text-gray-700 font-semibold"></p>
+        </div>
+        <button onclick="downloadYearlyTransactionPDF()" class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-red-700 transition duration-300 transform hover:scale-105 font-semibold">Download PDF</button>
+      </div>
+
+      <!-- Date to Date Subscription History -->
+      <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+        <h3 class="text-xl font-bold mb-4 text-indigo-800">Date to Date Subscription History</h3>
+        <div class="flex flex-col sm:flex-row gap-4 items-center mb-6">
+          <input id="fromDate" type="date" class="border border-gray-200 rounded-lg p-4 w-48 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200" />
+          <input id="toDate" type="date" class="border border-gray-200 rounded-lg p-4 w-48 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200" />
+          <button id="fetchDateRange" class="bg-indigo-600 text-white py-3 px-8 rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 transform hover:scale-105 font-semibold">Fetch Report</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="dateRangeTable" class="w-full table-auto border border-gray-200 text-sm">
+            <thead>
+              <tr class="bg-indigo-50 text-indigo-800">
+                <th class="px-6 py-4 border-b text-left font-semibold">Txn ID</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Patient ID</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Patient Name</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Date</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Year</th>
+                <th class="px-6 py-4 border-b text-left font-semibold">Amount</th>
+              </tr>
+            </thead>
+            <tbody class="text-gray-700">
+              <!-- JS fills here -->
+            </tbody>
+          </table>
+          <p id="dateRangeTotalAmount" class="mt-4 text-gray-700 font-semibold"></p>
+        </div>
+        <button id="downloadReport" class="mt-6 bg-blue-600 text-white py-3 px-8 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 transform hover:scale-105 font-semibold hidden">Download PDF Report</button>
+      </div>
+    </section>
+
+    <!-- Life Section Placeholder -->
+    <section id="lifeSection" class="hidden">
+      <h2 class="text-2xl font-bold text-indigo-600">Life Membership Coming Soon.....</h2>
+    </section>
+  </main>
+
+  <!-- Firebase + JS -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-app.js";
+    import { getDatabase, ref, set, push, onValue, get } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7QLBLarDiqdpYy5jw8_1e-gTR-aR1Wqc",
+      authDomain: "hemophilia-society-of-bd.firebaseapp.com",
+      projectId: "hemophilia-society-of-bd",
+      storageBucket: "hemophilia-society-of-bd.appspot.com",
+      messagingSenderId: "674332798483",
+      appId: "1:674332798483:web:cedb62cb05e03b5cadd9e6",
+      measurementId: "G-J5D8R7P18D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const yearlyBtn = document.getElementById('yearlyBtn');
+    const lifeBtn = document.getElementById('lifeBtn');
+    const yearlySection = document.getElementById('yearlySection');
+    const lifeSection = document.getElementById('lifeSection');
+
+    const infoId = document.getElementById('infoId');
+    const infoName = document.getElementById('infoName');
+    const infoPhone = document.getElementById('infoPhone');
+    const patientInfoCard = document.getElementById('patientInfoCard');
+
+    const sidebarDrawer = document.getElementById("sidebarDrawer");
+    const sidebarDrawerOverlay = document.getElementById("sidebarDrawerOverlay");
+    const yearlyBtnDrawer = document.getElementById("yearlyBtnDrawer");
+    const lifeBtnDrawer = document.getElementById("lifeBtnDrawer");
+    const hamburgerBtn = document.getElementById("hamburgerBtn");
+
+    yearlyBtn.onclick = () => {
+      yearlySection.classList.remove('hidden');
+      lifeSection.classList.add('hidden');
+    };
+
+    lifeBtn.onclick = () => {
+      lifeSection.classList.remove('hidden');
+      yearlySection.classList.add('hidden');
+    };
+
+    yearlyBtnDrawer.onclick = () => {
+      yearlySection.classList.remove('hidden');
+      lifeSection.classList.add('hidden');
+      toggleDrawer();
+    };
+
+    lifeBtnDrawer.onclick = () => {
+      lifeSection.classList.remove('hidden');
+      yearlySection.classList.add('hidden');
+      toggleDrawer();
+    };
+
+    // Toggle Sidebar Drawer
+    function toggleDrawer() {
+      sidebarDrawer.classList.toggle("-translate-x-full");
+      sidebarDrawerOverlay.classList.toggle("hidden");
+    }
+
+    // Show/Hide Drawer when hamburger icon is clicked
+    hamburgerBtn.onclick = () => {
+      toggleDrawer();
+    };
+
+    // Enter key press for yearlyPatientId
+    document.getElementById("yearlyPatientId").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("fetchYearly").click();
+      }
+    });
+
+    // Enter key press for fromDate and toDate
+    document.getElementById("fromDate").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("fetchDateRange").click();
+      }
+    });
+
+    document.getElementById("toDate").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("fetchDateRange").click();
+      }
+    });
+
+    document.getElementById("fetchYearly").onclick = () => {
+      const patientId = document.getElementById("yearlyPatientId").value.trim();
+      if (!patientId) return alert("Enter Patient ID");
+
+      const patientRef = ref(db, `patients/${patientId}`);
+      get(patientRef).then((snapshot) => {
+        if (snapshot.exists()) {
+          const patient = snapshot.val();
+          patientInfoCard.classList.remove('hidden');
+          infoId.textContent = patient.id;
+          infoName.textContent = patient.name;
+          infoPhone.textContent = patient.phone;
+        } else {
+          alert("Patient not found.");
+          patientInfoCard.classList.add('hidden');
+        }
+      }).catch((error) => {
+        alert("Error fetching patient data: " + error.message);
+      });
+
+      const transRef = ref(db, `subscriptions/${patientId}/yearly`);
+      onValue(transRef, (snapshot) => {
+        const tbody = document.getElementById("yearlyTransactionTable").querySelector("tbody");
+        tbody.innerHTML = "";
+        const transactions = [];
+        snapshot.forEach(child => {
+          const { date, year, amount, transactionNumber } = child.val();
+          transactions.push({ date, year, amount, transactionNumber });
+        });
+
+        // Sort transactions by date in ascending order
+        transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        // Calculate total amount
+        const totalAmount = transactions.reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+        document.getElementById("yearlyTotalAmount").textContent = `Total Amount: ${totalAmount.toFixed(2)}`;
+
+        // Populate table
+        transactions.forEach(t => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td class="px-6 py-4 border-b">${t.transactionNumber}</td>
+            <td class="px-6 py-4 border-b">${new Date(t.date).toLocaleDateString()}</td>
+            <td class="px-6 py-4 border-b">${t.year}</td>
+            <td class="px-6 py-4 border-b">${t.amount}</td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        // Debug: Log table headers and total amount
+        const headers = Array.from(document.querySelectorAll("#yearlyTransactionTable thead th")).map(th => th.textContent);
+        console.log("Yearly Transaction Table Headers:", headers);
+        console.log("Yearly Total Amount:", totalAmount);
+      }, (error) => {
+        alert("Error fetching transaction history: " + error.message);
+      });
+    };
+
+    document.getElementById("addYearlyFee").onclick = () => {
+      const patientId = document.getElementById("yearlyPatientId").value.trim();
+      const amount = document.getElementById("subAmount").value;
+      const year = document.getElementById("subYear").value;
+
+      if (!patientId || !amount || !year) return alert("All fields required");
+
+      const patientRef = ref(db, `patients/${patientId}`);
+      get(patientRef).then((snapshot) => {
+        if (!snapshot.exists()) {
+          alert("Patient not found.");
+          return;
+        }
+
+        const newRef = push(ref(db, `subscriptions/${patientId}/yearly`));
+        const transactionNumber = newRef.key;
+
+        set(newRef, {
+          amount,
+          year,
+          date: new Date().toISOString(),
+          transactionNumber
+        }).then(() => {
+          document.getElementById("fetchYearly").click(); // Refresh table
+        }).catch((error) => {
+          alert("Error adding fee: " + error.message);
+        });
+      }).catch((error) => {
+        alert("Error verifying patient: " + error.message);
+      });
+    };
+
+    // Date Range Report Handling for All Patients
+    document.getElementById("fetchDateRange").onclick = async () => {
+      const fromDate = document.getElementById("fromDate").value;
+      const toDate = document.getElementById("toDate").value;
+
+      if (!fromDate || !toDate) return alert("Please enter both From and To dates");
+
+      const from = new Date(fromDate);
+      const to = new Date(toDate);
+      if (to < from) return alert("To date must be after From date");
+
+      const subscriptionsRef = ref(db, 'subscriptions');
+      const patientsRef = ref(db, 'patients');
+
+      try {
+        // Fetch all patients
+        const patientsSnapshot = await get(patientsRef);
+        const patients = patientsSnapshot.exists() ? patientsSnapshot.val() : {};
+
+        // Fetch all subscriptions
+        const subscriptionsSnapshot = await get(subscriptionsRef);
+        const subscriptions = subscriptionsSnapshot.exists() ? subscriptionsSnapshot.val() : {};
+
+        const tbody = document.getElementById("dateRangeTable").querySelector("tbody");
+        tbody.innerHTML = "";
+        const transactions = [];
+
+        // Iterate through all patients in subscriptions
+        for (const patientId in subscriptions) {
+          const patientName = patients[patientId]?.name || "Unknown";
+          const yearlySubscriptions = subscriptions[patientId]?.yearly || {};
+
+          for (const transId in yearlySubscriptions) {
+            const { date, year, amount, transactionNumber } = yearlySubscriptions[transId];
+            const transDate = new Date(date);
+            if (transDate >= from && transDate <= to) {
+              transactions.push({ patientId, patientName, transactionNumber, date, year, amount });
+            }
+          }
+        }
+
+        // Sort transactions by date in ascending order
+        transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        // Calculate total amount
+        const totalAmount = transactions.reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+        document.getElementById("dateRangeTotalAmount").textContent = `Total Amount: ${totalAmount.toFixed(2)}`;
+
+        // Populate table
+        transactions.forEach(t => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td class="px-6 py-4 border-b">${t.transactionNumber}</td>
+            <td class="px-6 py-4 border-b">${t.patientId}</td>
+            <td class="px-6 py-4 border-b">${t.patientName}</td>
+            <td class="px-6 py-4 border-b">${new Date(t.date).toLocaleDateString()}</td>
+            <td class="px-6 py-4 border-b">${t.year}</td>
+            <td class="px-6 py-4 border-b">${t.amount}</td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        // Debug: Log table headers and total amount
+        const headers = Array.from(document.querySelectorAll("#dateRangeTable thead th")).map(th => th.textContent);
+        console.log("Date Range Table Headers:", headers);
+        console.log("Date Range Total Amount:", totalAmount);
+
+        // Show download button if transactions exist
+        const downloadBtn = document.getElementById("downloadReport");
+        downloadBtn.classList.toggle("hidden", transactions.length === 0);
+
+        // PDF generation for date range
+        downloadBtn.onclick = () => {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF();
+          doc.setFontSize(14);
+          doc.text("Date Range Subscription Transactions", 14, 16);
+          doc.setFontSize(12);
+          doc.text(`From: ${from.toLocaleDateString()} To: ${to.toLocaleDateString()}`, 160, 16, { align: "right" });
+
+          doc.autoTable({
+            html: '#dateRangeTable',
+            startY: 25,
+            columns: [
+              { header: 'Txn ID', dataKey: 'txnId' },
+              { header: 'Patient ID', dataKey: 'patientId' },
+              { header: 'Patient Name', dataKey: 'patientName' },
+              { header: 'Date', dataKey: 'date' },
+              { header: 'Year', dataKey: 'year' },
+              { header: 'Amount', dataKey: 'amount' }
+            ]
+          });
+
+          // Add total amount to PDF
+          const finalY = doc.lastAutoTable.finalY || 25;
+          doc.setFontSize(12);
+          doc.text(`Total Amount: ${totalAmount.toFixed(2)}`, 14, finalY + 10);
+
+          doc.save(`date_range_subscription_transactions.pdf`);
+        };
+      } catch (error) {
+        alert("Error fetching data: " + error.message);
+      }
+    };
+
+    // PDF Export for Yearly Transaction History
+    window.downloadYearlyTransactionPDF = function () {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      const patientId = document.getElementById("yearlyPatientId").value.trim() || "N/A";
+      const patientName = document.getElementById("infoName").textContent || "Unknown";
+      const patientPhone = document.getElementById("infoPhone").textContent || "N/A";
+      const totalAmount = document.getElementById("yearlyTotalAmount").textContent.replace('Total Amount: ', '') || "0.00";
+
+      // Debug: Log table headers before PDF generation
+      const headers = Array.from(document.querySelectorAll("#yearlyTransactionTable thead th")).map(th => th.textContent);
+      console.log("Yearly Transaction Table Headers before PDF:", headers);
+      console.log("Yearly Total Amount for PDF:", totalAmount);
+
+      doc.setFontSize(14);
+      doc.text("Yearly Transaction History", 14, 16);
+      doc.setFontSize(12);
+      doc.text(`Patient ID: ${patientId}`, 14, 25);
+      doc.text(`Patient Name: ${patientName}`, 14, 33);
+      doc.text(`Phone: ${patientPhone}`, 14, 41);
+
+      doc.autoTable({
+        html: '#yearlyTransactionTable',
+        startY: 50,
+        columns: [
+          { header: 'Txn ID', dataKey: 'txnId' },
+          { header: 'Date', dataKey: 'date' },
+          { header: 'Year', dataKey: 'year' },
+          { header: 'Amount', dataKey: 'amount' }
+        ]
+      });
+
+      // Add total amount to PDF
+      const finalY = doc.lastAutoTable.finalY || 50;
+      doc.setFontSize(12);
+      doc.text(`Total Amount: ${totalAmount}`, 14, finalY + 10);
+
+      doc.save("yearly_transaction_history.pdf");
+    };
+  </script>
+</body>
+</html>
